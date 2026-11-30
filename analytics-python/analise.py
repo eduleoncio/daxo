@@ -15,6 +15,10 @@ def calcular(linhas: list[dict], total_recebidas: int, rejeitadas: int = 0, corr
         frame["faturamento_anual"] = pd.Series(dtype="float64")
     faturamento = pd.to_numeric(frame["faturamento_anual"], errors="coerce").dropna()
     faturamentos = faturamento.tolist()
+    media = float(faturamento.mean()) if not faturamento.empty else 0
+    desvio_padrao = float(faturamento.std(ddof=0)) if not faturamento.empty else 0
+    minimo = float(faturamento.min()) if not faturamento.empty else 0
+    maximo = float(faturamento.max()) if not faturamento.empty else 0
     servicos = Counter(servico for linha in linhas for servico in linha["servicos_contratados"])
     servicos_por_cliente = [len(linha["servicos_contratados"]) for linha in linhas]
     correlacao = {"coeficiente": None, "pValor": None}
@@ -36,11 +40,13 @@ def calcular(linhas: list[dict], total_recebidas: int, rejeitadas: int = 0, corr
         "resumo": {
             "clientes": len(linhas), "recebidas": total_recebidas, "invalidas": rejeitadas,
             "faturamentoTotal": float(faturamento.sum()),
-            "media": float(faturamento.mean()) if not faturamento.empty else 0,
+            "media": media,
             "mediana": float(faturamento.median()) if not faturamento.empty else 0,
-            "desvioPadrao": float(faturamento.std(ddof=0)) if len(faturamento) > 1 else 0,
-            "minimo": float(faturamento.min()) if not faturamento.empty else 0,
-            "maximo": float(faturamento.max()) if not faturamento.empty else 0,
+            "desvioPadrao": desvio_padrao,
+            "minimo": minimo,
+            "maximo": maximo,
+            "amplitude": maximo - minimo if not faturamento.empty else 0,
+            "coeficienteVariacao": (desvio_padrao / media * 100) if media else 0,
             "quartis": {"q1": float(np.percentile(faturamentos, 25)) if faturamentos else 0,
                         "q2": float(np.percentile(faturamentos, 50)) if faturamentos else 0,
                         "q3": float(np.percentile(faturamentos, 75)) if faturamentos else 0},

@@ -1,126 +1,85 @@
-<div align="center">
-  <img src="frontend/public/daxo-mark.png" alt="Símbolo Daxo" width="92" />
-  <h1>Daxo</h1>
-  <p><strong>Dados claros. Decisões melhores.</strong></p>
-  <p>Plataforma de análise de carteira comercial</p>
-</div>
+# Daxo (CTI Insights)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Vue.js-3-42b883?logo=vuedotjs&logoColor=white" alt="Vue 3" />
-  <img src="https://img.shields.io/badge/Java-21-f89820?logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring%20Boot-3-6db33f?logo=springboot&logoColor=white" alt="Spring Boot 3" />
-  <img src="https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white" alt="Python e FastAPI" />
-</p>
+Aplicação web para importar planilhas de clientes comerciais, validar os registros, calcular indicadores e consultar os resultados por lote. O repositório reúne três serviços: interface Vue, API Java e serviço analítico Python.
 
-## Sobre o projeto
+## Camadas
 
-Daxo transforma planilhas comerciais em uma visão organizada da carteira. A aplicação valida os registros, processa os dados e apresenta indicadores que ajudam a identificar segmentos, prioridades e oportunidades de atendimento.
+| Pasta | Responsabilidade |
+| --- | --- |
+| [`frontend/`](frontend/README.md) | Interface, autenticação do usuário, leitura e validação inicial de planilhas e apresentação de dashboards. |
+| [`backend/`](backend/README.md) | API Spring, autenticação/autorização, validação autoritativa dos dados e comunicação entre interface e Python. |
+| [`analytics-python/`](analytics-python/README.md) | API FastAPI, limpeza, cálculos, geração de insights e persistência de lotes e resultados. |
+| `database/` | Esquema PostgreSQL de referência. |
+| `dados_teste/` | Planilhas para demonstração e desenvolvimento. |
 
-## O que você encontra
+## Arquitetura
 
-- Cadastro e login com autenticação por token.
-- Importação de arquivos CSV e Excel, com validação dos campos e dos registros.
-- Painel com faturamento, clientes, segmentos e níveis de prioridade.
-- Indicadores gráficos por segmento, nível, consultor, serviço e período.
-- Maiores faturamentos, estatísticas e histórico dos lotes processados.
-- Relatório das inconsistências encontradas durante a importação.
-- Relatório analítico pronto para impressão ou para salvar em PDF.
-
-## Como funciona
-
-```text
-Vue 3  →  Spring Boot  →  FastAPI  →  Banco de dados
-           valida e        limpa, calcula
-           coordena        e persiste
+```mermaid
+flowchart LR
+  U[Pessoa usuária] --> V[Vue 3 / Vercel]
+  V -->|HTTP + JWT| J[Spring Boot / Java]
+  J -->|valida e encaminha| P[FastAPI / Python]
+  J -->|usuários| DB[(Azure Database for PostgreSQL<br/>ou H2 local)]
+  P -->|lotes, clientes e indicadores| DB
+  P -->|resultados e histórico| J
+  J -->|resposta da API| V
 ```
 
-O frontend conversa com a API Java. O backend valida os dados e encaminha os registros para o serviço Python, que calcula e armazena os indicadores. O backend consulta o serviço Python para entregar os resultados ao painel.
+O navegador não se conecta ao banco. A API Java mantém os dados da conta (`Consultor`, tabela `consultor`) e o Python persiste os dados analíticos dos lotes. Em desenvolvimento, o Java usa H2 em arquivo e Python usa SQLite; PostgreSQL é selecionado por variáveis de ambiente. O ambiente de produção usa Azure Database for PostgreSQL.
 
-## Tecnologias
+## Endereços
 
-| Parte | Tecnologias |
+Os exemplos anexos informam estes endereços de produção. Eles são referências da documentação fornecida; confirme disponibilidade e configuração atual no painel de deploy antes de depender deles.
+
+| Serviço | Endereço informado |
 | --- | --- |
-| Frontend | Vue 3, Vite, Pinia, Axios e Chart.js |
-| Backend | Java 21, Spring Boot, Spring Security e JWT |
-| Análise | Python, FastAPI, Pandas, NumPy, SciPy e SQLAlchemy |
-| Banco local | H2 para o backend e SQLite para o serviço Python |
-| Banco remoto | PostgreSQL, incluindo Azure Database for PostgreSQL |
+| Front-end | [daxo-gamma.vercel.app](https://daxo-gamma.vercel.app) |
+| Back-end | [cti-api-daxo-dwhmakcac8a0eggd.canadacentral-01.azurewebsites.net](https://cti-api-daxo-dwhmakcac8a0eggd.canadacentral-01.azurewebsites.net) |
+| Python / health | [cti-python.onrender.com/saude](https://cti-python.onrender.com/saude) |
 
-## Executar no Windows
+O health check do back-end está disponível em `/api/health` (por exemplo, `http://localhost:8080/api/health` localmente).
 
-Você vai precisar de **Node.js e npm**, **Java 21 e Maven** e **Python 3.11 ou superior**. Inicie cada serviço em uma janela separada do Prompt de Comando, a partir da pasta do projeto.
+## Executar localmente
 
-### 1. Serviço de análise Python
+Requisitos: Node.js/npm, Java 21, Maven e Python 3.10 ou superior. Abra um terminal por serviço, todos na raiz do repositório. A ordem é importante: Python primeiro, back-end depois e front-end por último.
 
-```cmd
+### 1. Python
+
+```powershell
 cd analytics-python
 python -m venv .venv
-.venv\Scripts\activate.bat
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn api:app --reload --port 8000
 ```
 
-O banco SQLite local é criado automaticamente em `analytics-python/data/`. Para conferir a conexão configurada, rode `python testar_conexao.py` com o ambiente virtual ativo. Se ele já existir, basta ativá-lo e iniciar o Uvicorn.
+Sem `DB_HOST`, o serviço cria `analytics-python/data/cti_insights.db` (SQLite) automaticamente. Para usar PostgreSQL, configure `analytics-python/.env` conforme [`.env.example`](analytics-python/.env.example). Acesse `http://localhost:8000/saude` para verificar o serviço.
 
-### 2. Backend Java
+### 2. Back-end Java
 
-```cmd
+```powershell
 cd backend
-mvn -DskipTests package
-java -jar target\cti-insights-0.0.1-SNAPSHOT.jar
+mvn spring-boot:run
 ```
 
-O backend inicia na porta `8080` e usa H2 local por padrão. Para executar esse comando, mantenha o terminal na pasta `backend`.
+Por padrão, inicia em `http://localhost:8080` e cria o banco H2 local em `backend/data/`. A integração Python aponta para `http://localhost:8000`. Variáveis opcionais incluem `JWT_SECRET`, `CORS_ORIGIN`, `ETL_URL` e `ETL_KEY`; consulte [backend/README.md](backend/README.md).
 
-### 3. Frontend
+### 3. Front-end
 
-```cmd
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Abra o endereço mostrado pelo Vite, normalmente `http://localhost:5173`.
+Abra o endereço exibido pelo Vite, normalmente `http://localhost:5173`. Para apontar para outra API Java, defina `VITE_API_URL` no ambiente de build do Vite.
 
-## Primeiro acesso
+## Fluxo de uma planilha
 
-1. Abra o Daxo e crie uma conta.
-2. Entre com a conta cadastrada.
-3. Importe `dados_teste\clientes_teste_pronto.xlsx` para ver o fluxo completo.
-4. Use `dados_teste\clientes_teste_com_inconsistencias.xlsx` para conferir os avisos de validação.
+O front-end lê XLSX/XLS/CSV no navegador, mostra inconsistências e envia ao Java somente as linhas sem erros locais. O Java valida novamente os campos e códigos repetidos, encaminha o lote ao endpoint Python `/etl` e devolve indicadores e rejeições. O Python padroniza, calcula estatísticas e persiste o lote. O dashboard consulta o Java, que recupera o resultado na API Python. A validação do navegador melhora a usabilidade; a validação do servidor é a barreira de confiança, pois qualquer cliente pode enviar requisições próprias.
 
-Os arquivos em `dados_teste/` são exemplos para demonstração e desenvolvimento.
-Nas telas Painel, Indicadores e Relatórios, use **Salvar análise em PDF** e escolha **Salvar como PDF** na janela de impressão do navegador.
+## Documentação por camada
 
-## Endereços locais
-
-| Serviço | Endereço |
-| --- | --- |
-| Aplicação | `http://localhost:5173` |
-| API Java | `http://localhost:8080` |
-| Documentação interativa Python | `http://localhost:8000/docs` |
-| Verificação de saúde Python | `http://localhost:8000/saude` |
-
-## Configuração de banco remoto
-
-O Azure é opcional. Para usar PostgreSQL remoto, copie `analytics-python/.env.example` para `analytics-python/.env` e preencha as credenciais. O arquivo `database/schema.sql` documenta a estrutura PostgreSQL; o Python cria as tabelas automaticamente ao iniciar. Configure também o backend para o mesmo banco e use o perfil Spring `azure`:
-
-```cmd
-java -jar target\cti-insights-0.0.1-SNAPSHOT.jar --spring.profiles.active=azure
-```
-
-Não coloque senhas, tokens ou arquivos `.env` no GitHub. Use valores próprios no seu ambiente local.
-
-## Estrutura do repositório
-
-```text
-├── analytics-python/   # API FastAPI, análise e persistência dos lotes
-├── backend/            # API Spring Boot, autenticação e integração
-├── database/           # Esquema PostgreSQL de referência
-├── dados_teste/        # Planilhas de demonstração
-└── frontend/           # Aplicação Vue e interface do Daxo
-```
-
----
-
-<p align="center">Feito para transformar dados em decisões mais claras.</p>
+- [Front-end](frontend/README.md)
+- [Back-end](backend/README.md)
+- [Ciência de dados / Python](analytics-python/README.md)
