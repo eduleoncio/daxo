@@ -19,29 +19,29 @@ flowchart LR
   U[Pessoa usuária] --> V[Vue 3 / Vercel]
   V -->|HTTP + JWT| J[Spring Boot / Java]
   J -->|valida e encaminha| P[FastAPI / Python]
-  J -->|usuários| DB[(Azure Database for PostgreSQL<br/>ou H2 local)]
+  J -->|usuários| DB[(Azure Database for PostgreSQL)]
   P -->|lotes, clientes e indicadores| DB
   P -->|resultados e histórico| J
   J -->|resposta da API| V
 ```
 
-O navegador não se conecta ao banco. A API Java mantém os dados da conta (`Consultor`, tabela `consultor`) e o Python persiste os dados analíticos dos lotes. Em desenvolvimento, o Java usa H2 em arquivo e Python usa SQLite; PostgreSQL é selecionado por variáveis de ambiente. O ambiente de produção usa Azure Database for PostgreSQL.
+O navegador não se conecta ao banco. A API Java mantém os dados da conta (`Consultor`, tabela `usuarios`) e o Python persiste os dados analíticos dos lotes. Em desenvolvimento, o Java usa H2 em arquivo e Python usa SQLite; PostgreSQL é selecionado por variáveis de ambiente. O ambiente de produção usa Azure Database for PostgreSQL.
 
 ## Endereços
 
-Os exemplos anexos informam estes endereços de produção. Eles são referências da documentação fornecida; confirme disponibilidade e configuração atual no painel de deploy antes de depender deles.
+Endereços do Daxo publicados na Vercel e no Azure App Service:
 
-| Serviço | Endereço informado |
+| Serviço | Endereço de produção |
 | --- | --- |
 | Front-end | [daxo-gamma.vercel.app](https://daxo-gamma.vercel.app) |
 | Back-end | [cti-api-daxo-dwhmakcac8a0eggd.canadacentral-01.azurewebsites.net](https://cti-api-daxo-dwhmakcac8a0eggd.canadacentral-01.azurewebsites.net) |
-| Python / health | [cti-python.onrender.com/saude](https://cti-python.onrender.com/saude) |
+| Python / health | [cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/saude](https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/saude) |
 
 O health check do back-end está disponível em `/api/health` (por exemplo, `http://localhost:8080/api/health` localmente).
 
 ## Executar localmente
 
-Requisitos: Node.js/npm, Java 21, Maven e Python 3.10 ou superior. Abra um terminal por serviço, todos na raiz do repositório. A ordem é importante: Python primeiro, back-end depois e front-end por último.
+Requisitos: Node.js 22.12 ou superior com npm, Java 21, Maven 3.6.3 ou superior e Python 3.11 ou superior (produção: Python 3.12). Abra um terminal por serviço, todos na raiz do repositório. A ordem é: disponibilizar o banco (se usar Azure/PostgreSQL), iniciar Python, iniciar o back-end e iniciar o front-end. Os bancos locais H2/SQLite são criados automaticamente.
 
 ### 1. Python
 
@@ -83,3 +83,16 @@ O front-end lê XLSX/XLS/CSV no navegador, mostra inconsistências e envia ao Ja
 - [Front-end](frontend/README.md)
 - [Back-end](backend/README.md)
 - [Ciência de dados / Python](analytics-python/README.md)
+
+## Configuração para Azure PostgreSQL
+
+O perfil padrão local usa H2 no Java e SQLite no Python. Assim, uma conta cadastrada localmente pode não existir na produção. Para usar o Azure, configure o mesmo servidor PostgreSQL nos dois serviços e habilite o perfil `azure` do Java. Veja os comandos e variáveis no [README do back-end](backend/README.md#configuração-e-execução) e no [README Python](analytics-python/README.md#execução-e-configuração). O arquivo `.env` do Python não configura automaticamente o Java.
+
+## Primeiro uso e manutenção
+
+1. Crie uma conta em `/cadastro` e entre em `/login`.
+2. Importe uma planilha em `/upload`. Os oito primeiros campos listados no README do front-end são obrigatórios.
+3. Consulte `/dashboard`, `/graficos` e `/relatorios` para indicadores, histórico e inconsistências.
+4. Para alterar regras da planilha, mantenha `uploadStore.js`, `ClienteDTO`/`ClienteValidacaoService` e `limpeza.py` compatíveis. O contrato entre serviços usa JSON, não o arquivo Excel original.
+
+Os workflows em `.github/workflows/` publicam Java e Python no Azure quando há um push na branch `main`. A Vercel publica a interface desse mesmo repositório. Lotes históricos mantêm as estatísticas e frases gravadas na época; reimporte para calcular com regras novas.

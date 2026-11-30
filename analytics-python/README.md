@@ -2,15 +2,15 @@
 
 Serviço FastAPI responsável pelo ETL dos lotes: recebe registros encaminhados pelo Spring, limpa e padroniza campos, calcula indicadores, gera insights e persiste os dados analíticos.
 
-**Produção informada nos exemplos anexos:**
+**Produção (Azure):**
 
-- Health check: [https://cti-python.onrender.com/saude](https://cti-python.onrender.com/saude)
-- Swagger / OpenAPI: [https://cti-python.onrender.com/docs](https://cti-python.onrender.com/docs)
-- ReDoc: [https://cti-python.onrender.com/redoc](https://cti-python.onrender.com/redoc)
+- Health check: [https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/saude](https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/saude)
+- Swagger / OpenAPI: [https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/docs](https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/docs)
+- ReDoc: [https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/redoc](https://cti-python-daxo-aphbc8czcgg5aca5.canadacentral-01.azurewebsites.net/redoc)
 
 ## Stack
 
-FastAPI, Uvicorn, Pydantic, pandas, NumPy, SciPy, SQLAlchemy, psycopg e python-dotenv. As versões mínimas estão em `requirements.txt`.
+FastAPI, Uvicorn, Pydantic, pandas, NumPy, SciPy, SQLAlchemy, psycopg e python-dotenv. As versões mínimas estão em `requirements.txt`. Pydantic é instalado como dependência do FastAPI. Requer Python 3.11 ou superior; o workflow de produção usa Python 3.12.
 
 ## Execução e configuração
 
@@ -83,3 +83,27 @@ O desvio padrão é populacional (`ddof=0`), então o coeficiente de variação 
 ## Persistência
 
 `banco.py` registra lotes em `upload_lote`, clientes e serviços em `cliente`/`contrato`, dimensões auxiliares e o JSON de estatísticas em `estatistica_lote`. SQLite é o padrão local; PostgreSQL é escolhido ao configurar `DB_HOST`. O Java não grava estes dados analíticos.
+
+### Exemplo de `.env` para Azure
+
+Crie `.env` na pasta `analytics-python/` usando `.env.example` e substitua os valores fictícios:
+
+```dotenv
+DB_HOST=seu-servidor.postgres.database.azure.com
+DB_PORT=5432
+DB_NAME=ctiinsights
+DB_USER=seu-usuario
+DB_PASSWORD=sua-senha
+DB_SSLMODE=require
+ETL_API_KEY=
+```
+
+Para SQLite local, deixe `DB_HOST` vazio. `.env` é carregado por `config.py`; variáveis já definidas no processo têm prioridade. `ETL_API_KEY`, quando preenchida, é conferida em `/etl`; os demais endpoints não verificam essa chave. `/saude` verifica a API, sem abrir conexão com o banco. A conexão e as tabelas são preparadas de forma preguiçosa na primeira operação que exige persistência.
+
+### Lotes, transações e manutenção
+
+`main.processar_lote()` reserva o identificador e registra `PROCESSANDO`. Depois grava clientes, dimensões, contratos, estatísticas e status `PROCESSADO` em uma transação. Em falha, tenta marcar `ERRO` em transação separada. O lote recebe contagens de linhas recebidas, válidas e inválidas; rejeitadas somam descartes informados pelo Java e rejeições adicionais da limpeza Python. A chave `(lote_id, codigo_cti)` é única: códigos iguais em lotes diferentes são permitidos, mas duplicatas dentro de um lote podem causar falha de persistência. O Java deve detectá-las antes do ETL.
+
+Os mapas `SEGMENTOS` e `SERVICOS` de `limpeza.py` centralizam sinônimos e grafias. Segmentos não reconhecidos recebem capitalização, sem descarte automático. Exemplo de normalização para comparação: `"  INDÚSTRIA "` usa a chave `industria` e resulta em `Indústria`. Nome do cliente e cidade têm espaços normalizados, mas não recebem a capitalização de consultor. Para mudar as estatísticas, altere `analise.calcular`; para mudar as frases, `insights.gerar`. Novas regras valem para lotes futuros, pois o histórico guarda o JSON pronto.
+
+A média é a soma dos faturamentos dividida pelo número de clientes; a mediana é o valor central ordenado. O desvio padrão usa a população inteira (`ddof=0`); a amplitude é máximo menos mínimo; CV é desvio dividido pela média, em percentual. Quartis usam percentis 25, 50 e 75 de NumPy. Para lote vazio, resumo numérico e quartis ficam em zero; correlação indisponível fica em `null`. Lotes com apenas um faturamento têm desvio, amplitude e CV iguais a zero.

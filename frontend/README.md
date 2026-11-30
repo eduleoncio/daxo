@@ -2,7 +2,7 @@
 
 Aplicação Vue que oferece cadastro e login, importação e validação de planilhas, dashboards, gráficos, relatórios e histórico de lotes.
 
-**Produção informada nos exemplos da atividade:** [https://daxo-gamma.vercel.app](https://daxo-gamma.vercel.app). O endereço da API Java deve ser configurado na variável de build `VITE_API_URL`; o código usa `http://localhost:8080` como fallback local.
+**Produção (Vercel):** [https://daxo-gamma.vercel.app](https://daxo-gamma.vercel.app). O endereço da API Java deve ser configurado na variável de build `VITE_API_URL`; o código usa `http://localhost:8080` como fallback local.
 
 ## Stack encontrada no projeto
 
@@ -19,6 +19,8 @@ Vue 3 com Composition API (`<script setup>`), Vite, Pinia, Vue Router, Axios, Ta
 O front-end não acessa o banco diretamente. Ele conversa com o back-end via HTTP/Axios. Validar no navegador permite feedback imediato e evita envios evidentemente inválidos, mas não é uma barreira de segurança: clientes podem alterar o JavaScript ou chamar a API diretamente. O servidor precisa validar tudo de novo (*never trust the client*).
 
 ## Executar
+
+Requer Node.js 22.12 ou superior e npm. Execute os comandos dentro de `frontend/`.
 
 ```bash
 npm install
@@ -67,3 +69,21 @@ src/
 | Navegação visual | `src/components/AppLayout.vue`, `AppHeader.vue`, `Sidebar.vue` |
 
 O `uploadStore` contém regras da validação de arquivo, normalização e duplicidade; alterações no formato dos dados devem ser compatibilizadas com os DTOs do back-end.
+
+### Configurar a API
+
+Para desenvolvimento, o fallback já aponta para `http://localhost:8080`. Para outro ambiente, crie `frontend/.env.local` (não versionado) com:
+
+```dotenv
+VITE_API_URL=https://cti-api-daxo-dwhmakcac8a0eggd.canadacentral-01.azurewebsites.net
+```
+
+Reinicie o Vite após alterar o ambiente. Na Vercel, configure `VITE_API_URL` nas variáveis do projeto e faça um novo deploy: o Vite incorpora esse valor no build. A API Java precisa permitir a origem do front-end em `CORS_ORIGIN`.
+
+### Contrato da planilha e sessão
+
+Colunas obrigatórias: `codigo_cliente`, `nome_cliente`, `consultor`, `segmento`, `nivel_cliente`, `faturamento_anual`, `servicos_contratados`, `data_contratacao`. `cidade` e `uf` são opcionais. A store também reconhece aliases dos cabeçalhos. Serviços são separados por `;`, datas são convertidas para ISO antes do envio e faturamento deve ser positivo. A primeira aba é lida; linhas com erros locais ficam de fora do envio.
+
+A validação verifica campos vazios, tamanhos, padrão do código, nível A/B/C, faturamento, datas, UF e duplicidades. A coluna opcional `email` é validada no navegador, mas não faz parte do DTO analítico enviado. O estado da sessão fica no Pinia e em `localStorage` (`cti_token`, `cti_usuario`). O router protege a navegação e a API valida o token em cada requisição. Um retorno 401 limpa a sessão salva.
+
+Gestão administrativa de contas: a API oferece CRUD em `/consultores` para `ADMIN`; não há view ou rota administrativa nessa versão. Não há aprovação/bloqueio de cadastros implementado. O cadastro comum cria perfil `USER`.
