@@ -19,7 +19,8 @@ const links = [
   ['dashboard', '/dashboard', 'Visão geral', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
   ['upload', '/upload', 'Importar base', 'M12 16V4m-4 4 4-4 4 4M5 15v4h14v-4'],
   ['relatorios', '/relatorios', 'Relatórios', 'M7 3h10l4 4v14H7zM17 3v5h5M10 13h7M10 17h5'],
-  ['graficos', '/graficos', 'Indicadores', 'M4 20V10m6 10V4m6 16v-7m6 7V7M2 20h20']
+  ['graficos', '/graficos', 'Indicadores', 'M4 20V10m6 10V4m6 16v-7m6 7V7M2 20h20'],
+  ['admin-consultores', '/admin/consultores', 'Consultores', 'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-2v8m-4-4h8']
 ]
 </script>
 
@@ -36,7 +37,7 @@ const links = [
 
     <nav class="sidebar-nav">
       <p v-if="!collapsed" class="nav-caption">ESPAÇO DE TRABALHO</p>
-      <router-link v-for="([nome, destino, rotulo, caminho]) in links" :key="nome" :to="destino" :class="['nav-item', nome === 'upload' ? 'upload-nav' : '']" active-class="nav-parent" exact-active-class="is-active" @click="emit('close')">
+      <router-link v-for="([nome, destino, rotulo, caminho]) in links.filter(([nome]) => nome !== 'admin-consultores' || auth.usuario?.perfil === 'ADMIN')" :key="nome" :to="destino" :class="['nav-item', nome === 'upload' ? 'upload-nav' : '']" active-class="nav-parent" exact-active-class="is-active" @click="emit('close')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path :d="caminho" /></svg>
         <span v-if="!collapsed">{{ rotulo }}</span>
       </router-link>

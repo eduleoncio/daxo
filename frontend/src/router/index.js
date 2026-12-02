@@ -3,7 +3,7 @@ import { useAuthStore } from '../stores/authStore'
 
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
-import RegisterView from '../views/RegisterView.vue'
+import AdminConsultoresView from '../views/AdminConsultoresView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import UploadView from '../views/UploadView.vue'
 import RelatoriosView from '../views/RelatoriosView.vue'
@@ -26,8 +26,7 @@ const routes = [
 
   {
     path: '/cadastro',
-    name: 'cadastro',
-    component: RegisterView
+    redirect: '/login'
   },
 
   {
@@ -59,6 +58,12 @@ const routes = [
         path: '/graficos',
         name: 'graficos',
         component: GraficosView
+      },
+      {
+        path: '/admin/consultores',
+        name: 'admin-consultores',
+        component: AdminConsultoresView,
+        meta: { requiresAdmin: true }
       }
 
     ]
@@ -81,7 +86,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const rotaProtegida = to.matched.some((route) => route.meta.requiresAuth)
-  const rotaDeAcesso = to.name === 'login' || to.name === 'cadastro'
+  const rotaDeAcesso = to.name === 'login'
 
   // A página pública não deve ficar em branco esperando a API validar um token antigo.
   if (auth.token && !auth.sessaoVerificada && (rotaProtegida || rotaDeAcesso)) {
@@ -90,7 +95,10 @@ router.beforeEach(async (to) => {
   if (rotaProtegida && !auth.estaLogado) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if ((to.name === 'login' || to.name === 'cadastro') && auth.estaLogado) return { name: 'dashboard' }
+  if (to.matched.some((route) => route.meta.requiresAdmin) && auth.usuario?.perfil !== 'ADMIN') {
+    return { name: 'dashboard' }
+  }
+  if (to.name === 'login' && auth.estaLogado) return { name: 'dashboard' }
 })
 
 export default router

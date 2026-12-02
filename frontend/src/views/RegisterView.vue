@@ -77,5 +77,5 @@ async function cadastrar() {
 .register-form { gap: 13px; margin-top: 22px; }
 .register-form .form-control { height: 43px; margin-top: 6px; }
 .auth-success { margin: -5px 0 0; color: #356d53; font-size: 12px; }
-@media (max-width: 760px) { .register-story { min-height: 240px; } .register-points { display: none; } .register-form { gap: 12px; } }
+@media (max-width: 760px) { .register-story { min-height: 165px; } .register-points { display: none; } .register-form { gap: 12px; } }
 </style>

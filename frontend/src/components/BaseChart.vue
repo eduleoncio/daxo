@@ -14,13 +14,16 @@ const props = defineProps({
 
 const canvas = ref(null)
 let chart
-const paleta = ['#477858', '#87a77d', '#c4d7bd', '#d7b47d', '#7793a0', '#9c8772', '#8aa58d', '#bd8270']
+// Tons pastel com contraste suficiente sobre as superfícies escuras do painel.
+const paleta = ['#A8D5BA', '#AFCBEA', '#EAC6A8', '#D5B8E8', '#F0D797', '#A9D9D4', '#E8B7C8', '#C8D89D']
 
 function montarGrafico() {
   if (!canvas.value) return
   chart?.destroy()
 
   const doughnut = props.tipo === 'doughnut'
+  const linha = props.tipo === 'line'
+  const corLinha = '#B8D6C0'
   const formatar = (valor) => props.moeda
     ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(valor || 0)
     : new Intl.NumberFormat('pt-BR').format(valor || 0)
@@ -31,13 +34,17 @@ function montarGrafico() {
       labels: props.rotulos,
       datasets: [{
         data: props.valores,
-        backgroundColor: doughnut ? paleta : '#79ad67',
-        borderColor: doughnut ? '#ffffff' : '#477858',
-        borderWidth: doughnut ? 3 : 0,
-        borderRadius: doughnut ? 0 : 3,
-        tension: 0.32,
-        fill: props.tipo === 'line',
-        pointBackgroundColor: '#477858'
+        backgroundColor: doughnut ? paleta : linha ? 'rgba(168, 213, 186, .18)' : paleta,
+        borderColor: doughnut ? '#1b241e' : linha ? corLinha : paleta,
+        borderWidth: doughnut ? 3 : linha ? 3 : 0,
+        borderRadius: doughnut ? 0 : 7,
+        tension: 0.38,
+        fill: linha,
+        pointBackgroundColor: linha ? corLinha : paleta,
+        pointBorderColor: '#1b241e',
+        pointBorderWidth: 2,
+        pointRadius: linha ? 4 : 0,
+        pointHoverRadius: linha ? 6 : 0
       }]
     },
     options: {
@@ -55,12 +62,12 @@ function montarGrafico() {
       },
       scales: doughnut ? {} : {
         x: {
-          grid: { color: 'rgba(225,237,226,.09)' },
+          grid: { color: 'rgba(225,237,226,.08)', drawBorder: false },
           ticks: { color: '#9eaca1', font: { family: 'Inter, Segoe UI, sans-serif', size: 10 }, callback: props.horizontal && props.moeda ? (value) => formatar(value) : undefined }
         },
         y: {
           beginAtZero: true,
-          grid: { color: 'rgba(225,237,226,.09)' },
+          grid: { color: 'rgba(225,237,226,.08)', drawBorder: false },
           ticks: { color: '#9eaca1', font: { family: 'Inter, Segoe UI, sans-serif', size: 10 }, callback: !props.horizontal && props.moeda ? (value) => formatar(value) : undefined }
         }
       }

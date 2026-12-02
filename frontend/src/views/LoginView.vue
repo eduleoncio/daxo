@@ -58,7 +58,7 @@ async function entrar() {
             <p v-if="erro" class="auth-error" role="alert">{{ erro }}</p>
             <button type="submit" :disabled="auth.carregando" class="btn-primary auth-submit">{{ auth.carregando ? 'Entrando...' : 'Entrar na plataforma' }}<span aria-hidden="true">↗</span></button>
           </form>
-          <p class="auth-switch">Ainda não tem acesso? <router-link to="/cadastro">Criar uma conta</router-link></p>
+          <p class="auth-switch">Ainda não tem acesso? Solicite uma conta ao administrador.</p>
         </div>
         <router-link to="/" class="auth-back">← Voltar para o início</router-link>
       </section>
@@ -101,4 +101,21 @@ async function entrar() {
 .auth-switch a { color: #356d53; font-weight: 700; text-decoration: none; }
 .auth-back { margin-top: 27px; color: #738079; font-size: 11px; text-decoration: none; }
 .auth-back:hover { color: #356d53; }
+@media (max-width: 760px) {
+  .auth-page { display: block; padding: 0; }
+  .auth-shell { width: 100%; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); overflow: visible; border-radius: 0; }
+  .auth-story { min-height: 165px; padding: 22px 24px; }
+  .auth-story-copy { margin: 16px 0 0; }
+  .auth-kicker, .auth-story-text, .auth-preview { display: none; }
+  .auth-story h1 { margin: 0; font-size: clamp(24px, 7vw, 30px); line-height: 1.2; }
+  .auth-form-side { min-width: 0; justify-content: flex-start; padding: 32px 24px 40px; }
+  .auth-form-card { width: min(390px, 100%); }
+  .auth-form-heading h2 { font-size: 27px; }
+  .auth-form { margin-top: 25px; }
+  .auth-back { margin-top: 12px; }
+}
+@media (max-width: 360px) {
+  .auth-story { padding-inline: 18px; }
+  .auth-form-side { padding-inline: 18px; }
+}
 </style>

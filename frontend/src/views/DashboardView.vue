@@ -95,4 +95,24 @@ const faturamentoTotal = computed(() => upload.estatisticas?.resumo?.faturamento
 .insight-panel { margin-top: 14px; padding: 21px 22px; }.saved-note { display: flex; align-items: center; gap: 7px; color: #829087; font-size: 9px; }.insight-metrics { display: grid; grid-template-columns: repeat(3,1fr); padding: 19px 0; }.insight-metrics > div { display: grid; gap: 7px; padding: 0 17px; border-left: 1px solid #e9eeea; }.insight-metrics > div:first-child { padding-left: 0; border-left: 0; }.insight-metrics span { color: #89958d; font-size: 10px; }.insight-metrics b { color: #314638; font-size: 17px; letter-spacing: -.03em; }.insight-list { display: grid; gap: 8px; margin: 0; padding: 14px 0 0 17px; border-top: 1px solid #edf0ed; color: #65736a; font-size: 11px; line-height: 1.6; }.insight-list li::marker { color: #5d8a65; }
 @media (max-width: 1100px) { .metrics-grid { grid-template-columns: repeat(2,1fr); } }
 @media (max-width: 760px) { .dashboard-head-actions { justify-content: flex-start; }.dashboard-grid { grid-template-columns: 1fr; }.dashboard-panel { min-height: unset; }.metrics-grid { gap: 9px; }.metric-card { min-height: 130px; padding: 15px; }.metric-heading { margin-bottom: 13px; }.metric-money { font-size: 18px; }.batch-bar { align-items: start; flex-direction: column; }.insight-metrics { grid-template-columns: 1fr; gap: 13px; }.insight-metrics > div { padding: 0; border: 0; }.saved-note { display: none; }.history-panel { padding: 16px; }.history-item { gap: 8px; }.history-action { display: none; }.history-info small { font-size: 8px; } }
+
+.history-panel, .history-list, .history-item, .dashboard-panel, .insight-panel { min-width: 0; max-width: 100%; }
+.history-list { grid-template-columns: minmax(0, 1fr); }
+.history-item { overflow: hidden; }
+.history-info { flex: 1 1 0; }
+.metric-card, .metric-value { min-width: 0; }
+.metric-value, .insight-metrics b { overflow-wrap: anywhere; }
+.batch-status, .batch-status > div, .panel-head > div { min-width: 0; }
+.batch-status b, .batch-status small { overflow-wrap: anywhere; }
+.priority-row { grid-template-columns: minmax(0, 1fr) auto; }
+.priority-label, .priority-label > div { min-width: 0; }
+
+@media (max-width: 760px) {
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .metric-money { font-size: clamp(14px, 4vw, 18px); line-height: 1.15; }
+  .history-info b, .history-info small { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .history-status { flex: 0 0 auto; white-space: nowrap; }
+  .dashboard-chart { max-width: 100%; }
+}
 </style>

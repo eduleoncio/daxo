@@ -44,10 +44,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async cadastro(nome, email, senha) {
-      return api.post('/auth/register', { nome, email, senha })
-    },
-
     async validarSessao() {
       if (!this.token) {
         this.sessaoVerificada = true
