@@ -53,6 +53,29 @@ function normalizarChave(valor) {
     .toLowerCase()
 }
 
+function corrigirRotuloSegmento(valor) {
+  const chave = normalizarChave(valor).replace(/[^a-z]/g, '')
+  const conhecidos = {
+    comercio: 'Comércio', comrcio: 'Comércio',
+    servico: 'Serviços', servicos: 'Serviços', servios: 'Serviços',
+    industria: 'Indústria', indstria: 'Indústria',
+    saude: 'Saúde', sade: 'Saúde',
+    educacao: 'Educação', educao: 'Educação'
+  }
+  return conhecidos[chave] || valor
+}
+
+function corrigirEstatisticas(estatisticas) {
+  if (!estatisticas?.porSegmento) return estatisticas
+  return {
+    ...estatisticas,
+    porSegmento: estatisticas.porSegmento.map((item) => ({
+      ...item,
+      categoria: corrigirRotuloSegmento(item.categoria)
+    }))
+  }
+}
+
 function paraNumero(valor) {
   if (typeof valor === 'number') return valor
 
@@ -191,10 +214,8 @@ export const useUploadStore = defineStore('upload', {
       try {
         const resposta = await api.get('/api/dashboard')
         if (!resposta.data?.estatisticas) return false
-        this.lote = resposta.data
-        this.estatisticas = resposta.data.estatisticas
-        this.loteId = resposta.data.id
-        this.processado = true
+        this.aplicarLote(resposta.data)
+        await this.carregarLotes()
         return true
       } catch (erro) {
         console.warn('Não foi possível carregar o último lote salvo.', erro)
@@ -216,15 +237,27 @@ export const useUploadStore = defineStore('upload', {
     async carregarLote(id) {
       try {
         const resposta = await api.get('/api/dashboard', { params: { loteId: id } })
-        this.lote = resposta.data
-        this.loteId = resposta.data.id
-        this.estatisticas = resposta.data.estatisticas || null
-        this.processado = Boolean(this.estatisticas)
+        this.aplicarLote(resposta.data)
         return true
       } catch (erro) {
         console.warn('Não foi possível carregar o lote selecionado.', erro)
         return false
       }
+    },
+
+    aplicarLote(lote) {
+      this.lote = {
+        ...lote,
+        arquivoNome: lote.arquivoNome || lote.arquivo_nome || 'Planilha processada'
+      }
+      this.loteId = lote.id
+      this.estatisticas = corrigirEstatisticas(lote.estatisticas || null)
+      this.processado = Boolean(this.estatisticas)
+      this.arquivo = null
+      this.dadosOriginais = []
+      this.dadosTratados = []
+      // O backend guarda os indicadores, mas não persiste os detalhes das validações.
+      this.erros = []
     },
 
     adicionarErro({ linha = 'Arquivo', campo = 'arquivo', tipo, descricao, valor = '' }) {
@@ -535,9 +568,9 @@ export const useUploadStore = defineStore('upload', {
           arquivoNome: this.arquivo.name,
           recebidas: this.dadosOriginais.length,
           linhas: linhasValidas.map(paraClienteDTO)
-        })
+        }, { timeout: 10 * 60 * 1000 })
         this.dadosTratados = resposta.data.clientes.map(doDTOParaCliente)
-        this.estatisticas = resposta.data.estatisticas
+        this.estatisticas = corrigirEstatisticas(resposta.data.estatisticas)
         this.loteId = resposta.data.loteId
         this.lote = { id: resposta.data.loteId, arquivoNome: this.arquivo.name, status: 'PROCESSADO' }
         this.processado = true

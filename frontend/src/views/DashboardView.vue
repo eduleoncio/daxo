@@ -1,11 +1,28 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseChart from '../components/BaseChart.vue'
 import PdfReportButton from '../components/PdfReportButton.vue'
 import { useUploadStore } from '../stores/uploadStore'
 
 const upload = useUploadStore()
-onMounted(() => upload.carregarUltimoLote())
+const carregandoLote = ref(false)
+onMounted(async () => {
+  if (upload.lote) await upload.carregarLotes()
+  else await upload.carregarUltimoLote()
+})
+
+async function selecionarLote(lote) {
+  if (Number(upload.loteId) === Number(lote.id)) return
+  carregandoLote.value = true
+  await upload.carregarLote(lote.id)
+  carregandoLote.value = false
+}
+
+function dataLote(valor) {
+  if (!valor) return 'Data indisponível'
+  const data = new Date(valor)
+  return Number.isNaN(data.getTime()) ? valor : data.toLocaleString('pt-BR')
+}
 
 const moeda = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(valor || 0)
 const segmentos = computed(() => Object.entries(upload.segmentos || {}).sort((a, b) => b[1] - a[1]).slice(0, 5))
@@ -21,7 +38,21 @@ const faturamentoTotal = computed(() => upload.estatisticas?.resumo?.faturamento
     </header>
 
     <section v-if="upload.lote" class="batch-bar glass-panel">
-      <div class="batch-status"><span class="batch-check">✓</span><div><p class="eyebrow">ÚLTIMO PROCESSAMENTO <span class="status-chip">{{ upload.lote.status }}</span></p><b>{{ upload.lote.arquivoNome || upload.lote.arquivo_nome || 'Planilha processada' }}</b><small v-if="upload.lote.mensagem">{{ upload.lote.mensagem }}</small></div></div>
+      <div class="batch-status"><span class="batch-check">✓</span><div><p class="eyebrow">UPLOAD SELECIONADO <span class="status-chip">{{ upload.lote.status }}</span></p><b>{{ upload.lote.arquivoNome || upload.lote.arquivo_nome || 'Planilha processada' }}</b><small v-if="upload.lote.mensagem">{{ upload.lote.mensagem }}</small></div></div>
+    </section>
+
+    <section class="glass-panel history-panel">
+      <div class="panel-head"><div><p class="eyebrow">SEUS PROCESSAMENTOS</p><h2 class="section-title">Histórico de uploads</h2></div><span class="chart-context">{{ upload.lotes.length }} registros</span></div>
+      <p v-if="!upload.lotes.length" class="history-empty">Nenhum upload salvo ainda. Importe uma planilha para começar.</p>
+      <div v-else class="history-list" aria-label="Histórico de uploads">
+        <button v-for="lote in upload.lotes" :key="lote.id" type="button" class="history-item" :class="{ 'is-selected': Number(upload.loteId) === Number(lote.id) }" :disabled="carregandoLote" @click="selecionarLote(lote)">
+          <span class="history-file-icon">XLS</span>
+          <span class="history-info"><b>{{ lote.arquivo_nome || lote.arquivoNome || 'Planilha processada' }}</b><small>{{ dataLote(lote.criado_em) }} · {{ lote.linhas_validas ?? 0 }} clientes válidos</small></span>
+          <span class="history-status" :class="{ 'status-error': lote.status === 'ERRO' }">{{ lote.status }}</span>
+          <span class="history-action">{{ Number(upload.loteId) === Number(lote.id) ? 'Selecionado' : 'Ver resultados' }}</span>
+        </button>
+      </div>
+      <p v-if="carregandoLote" class="history-loading" role="status">Carregando resultados do upload...</p>
     </section>
 
     <section class="metrics-grid">
@@ -56,11 +87,12 @@ const faturamentoTotal = computed(() => upload.estatisticas?.resumo?.faturamento
 .dashboard-page { color: var(--ink); }
 .dashboard-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .batch-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: -4px 0 17px; padding: 13px 18px; border-radius: 15px; }
+.history-panel { margin: 0 0 14px; padding: 20px 22px; }.history-list { display: grid; gap: 7px; margin-top: 12px; }.history-item { display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid #edf0ed; border-radius: 12px; background: rgba(255,255,255,.62); text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease; }.history-item:hover,.history-item.is-selected { border-color: #bcd2bf; background: #f3f8f3; }.history-item:disabled { cursor: wait; opacity: .7; }.history-file-icon { display: grid; width: 34px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #e6f0e7; color: #4d7958; font-size: 8px; font-weight: 800; }.history-info { min-width: 0; flex: 1; }.history-info b,.history-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.history-info b { color: #405247; font-size: 10px; }.history-info small { margin-top: 4px; color: #8a968e; font-size: 9px; }.history-status { padding: 5px 7px; border-radius: 6px; background: #e6f0e7; color: #477450; font-size: 8px; font-weight: 750; }.history-status.status-error { background: #f8eee8; color: #9b684d; }.history-action { color: #5c8063; font-size: 9px; font-weight: 700; white-space: nowrap; }.history-empty,.history-loading { margin: 14px 0 2px; color: #849087; font-size: 10px; }.history-loading { color: #4e795a; }
 .batch-status { display: flex; align-items: center; gap: 11px; }.batch-check { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 11px; background: #e4f0e5; color: #3e7952; font-size: 14px; }.batch-status .eyebrow { margin: 0 0 4px; font-size: 8px; }.batch-status b { display: block; color: #3e4c42; font-size: 11px; }.batch-status small { display: block; margin-top: 4px; color: #a46143; font-size: 10px; }.status-chip { margin-left: 6px; padding: 3px 6px; border-radius: 5px; background: #e5f0e5; color: #39734d; letter-spacing: .02em; }
 .metrics-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }.metric-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }.metric-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; }.metric-icon svg { width: 18px; height: 18px; }.metric-icon.green { background: #e3efe5; color: #427351; }.metric-icon.sand { background: #f3eddf; color: #947349; }.metric-icon.blue { background: #e7edf0; color: #5c7584; }.metric-icon.coral { background: #f5e9e3; color: #a7684b; }.metric-delta { color: #89a38e; font-size: 8px; font-weight: 750; letter-spacing: .08em; }.metric-money { font-size: clamp(18px,2vw,25px); }.metric-link { display: block; color: inherit; text-decoration: none; transition: transform .18s ease, border-color .18s ease; }.metric-link:hover { transform: translateY(-2px); border-color: #d6e5d9; }.metric-arrow { color: #93a099; font-size: 15px; }
 .dashboard-grid { display: grid; grid-template-columns: 1.06fr .94fr; gap: 14px; margin-top: 14px; }.dashboard-panel { min-height: 335px; padding: 22px; }.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid #edf0ed; }.panel-head .eyebrow { margin: 0 0 6px; font-size: 8px; }.panel-link { color: #4e795a; font-size: 10px; font-weight: 700; text-decoration: none; white-space: nowrap; }.panel-link span { margin-left: 5px; }.panel-mark { color: #a6b0a9; font-size: 9px; letter-spacing: .09em; }.dashboard-chart { width: min(100%,440px); height: 260px; min-height: 0; margin: 9px auto 0; overflow: hidden; }.empty-chart { display: flex; min-height: 245px; flex-direction: column; align-items: center; justify-content: center; text-align: center; }.empty-chart > span { color: #83a08a; font-size: 27px; }.empty-chart b { margin-top: 12px; color: #445449; font-size: 12px; }.empty-chart p { margin: 5px 0 14px; color: #87938b; font-size: 10px; }.empty-chart .btn-secondary { min-height: 35px; font-size: 10px; }
 .priority-list { display: grid; gap: 21px; padding: 22px 0 16px; }.priority-row { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }.priority-label { display: flex; align-items: center; gap: 10px; }.priority-label > span { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 10px; font-size: 11px; font-weight: 750; }.priority-label b { display: block; color: #3e4d42; font-size: 11px; }.priority-label small { display: block; margin-top: 3px; color: #95a098; font-size: 9px; }.priority-value { display: flex; align-items: baseline; gap: 8px; }.priority-value b { color: #3b4b40; font-size: 12px; }.priority-value span { color: #96a198; font-size: 9px; }.priority-track { grid-column: 1/-1; height: 5px; overflow: hidden; border-radius: 10px; background: #edf1ed; }.priority-track i { display: block; height: 100%; border-radius: inherit; }.priority-foot { display: flex; justify-content: space-between; padding-top: 14px; border-top: 1px solid #edf0ed; color: #53785d; font-size: 10px; font-weight: 650; text-decoration: none; }
 .insight-panel { margin-top: 14px; padding: 21px 22px; }.saved-note { display: flex; align-items: center; gap: 7px; color: #829087; font-size: 9px; }.insight-metrics { display: grid; grid-template-columns: repeat(3,1fr); padding: 19px 0; }.insight-metrics > div { display: grid; gap: 7px; padding: 0 17px; border-left: 1px solid #e9eeea; }.insight-metrics > div:first-child { padding-left: 0; border-left: 0; }.insight-metrics span { color: #89958d; font-size: 10px; }.insight-metrics b { color: #314638; font-size: 17px; letter-spacing: -.03em; }.insight-list { display: grid; gap: 8px; margin: 0; padding: 14px 0 0 17px; border-top: 1px solid #edf0ed; color: #65736a; font-size: 11px; line-height: 1.6; }.insight-list li::marker { color: #5d8a65; }
 @media (max-width: 1100px) { .metrics-grid { grid-template-columns: repeat(2,1fr); } }
-@media (max-width: 760px) { .dashboard-head-actions { justify-content: flex-start; }.dashboard-grid { grid-template-columns: 1fr; }.dashboard-panel { min-height: unset; }.metrics-grid { gap: 9px; }.metric-card { min-height: 130px; padding: 15px; }.metric-heading { margin-bottom: 13px; }.metric-money { font-size: 18px; }.batch-bar { align-items: start; flex-direction: column; }.insight-metrics { grid-template-columns: 1fr; gap: 13px; }.insight-metrics > div { padding: 0; border: 0; }.saved-note { display: none; } }
+@media (max-width: 760px) { .dashboard-head-actions { justify-content: flex-start; }.dashboard-grid { grid-template-columns: 1fr; }.dashboard-panel { min-height: unset; }.metrics-grid { gap: 9px; }.metric-card { min-height: 130px; padding: 15px; }.metric-heading { margin-bottom: 13px; }.metric-money { font-size: 18px; }.batch-bar { align-items: start; flex-direction: column; }.insight-metrics { grid-template-columns: 1fr; gap: 13px; }.insight-metrics > div { padding: 0; border: 0; }.saved-note { display: none; }.history-panel { padding: 16px; }.history-item { gap: 8px; }.history-action { display: none; }.history-info small { font-size: 8px; } }
 </style>

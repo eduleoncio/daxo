@@ -78,6 +78,7 @@ const links = [
 .nav-item svg { width: 19px; height: 19px; flex: 0 0 auto; }
 .nav-item:hover { background: rgba(255,255,255,.075); color: white; }
 .nav-item.is-active { border-color: rgba(231,242,229,.13); background: rgba(238,247,235,.12); color: #fff; box-shadow: inset 3px 0 #c3d9bd; }
+.nav-item.upload-nav.is-active { border-color: rgba(231,242,229,.13); background: rgba(238,247,235,.12); color: #fff; box-shadow: inset 3px 0 #c3d9bd; }
 .is-collapsed .nav-item { width: 100%; justify-content: center; padding: 0; }
 .nav-item.upload-nav { justify-content: flex-start; margin-top: 5px; border-color: transparent; background: transparent; color: #c6d5c9; }
 .nav-item.upload-nav:hover { border-color: rgba(229,241,225,.32); background: rgba(255,255,255,.13); }
